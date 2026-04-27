@@ -12,7 +12,38 @@ import java.util.Random;
  */
 public class GenerateInfoFiles {
 
-    // Arreglos de datos estáticos para la generación pseudoaleatoria de información
+    /**
+     * Información mínima de un vendedor para generación de archivos.
+     */
+    private static final class SalesmanInfo {
+        private final String documentType;
+        private final long documentNumber;
+        private final String names;
+        private final String lastNames;
+
+        private SalesmanInfo(String documentType, long documentNumber, String names, String lastNames) {
+            this.documentType = documentType;
+            this.documentNumber = documentNumber;
+            this.names = names;
+            this.lastNames = lastNames;
+        }
+    }
+
+    /**
+     * Información mínima de un producto para generación de archivos.
+     */
+    private static final class ProductInfo {
+        private final int id;
+        private final String name;
+        private final long unitPrice;
+
+        private ProductInfo(int id, String name, long unitPrice) {
+            this.id = id;
+            this.name = name;
+            this.unitPrice = unitPrice;
+        }
+    }
+
     private static final String[] NOMBRES = {
         "Juan", "Maria", "Carlos", "Ana", "Luis", "Laura", "Pedro", "Sofia", "Diego", "Valeria",
         "Andres", "Camila", "Fernando", "Diana", "Jorge", "Valentina", "Ricardo", "Isabella", "Manuel", "Daniela"
@@ -30,6 +61,9 @@ public class GenerateInfoFiles {
     
     private static final String[] TIPOS_DOCUMENTO = {"CC", "TI", "CE"};
     private static final Random RANDOM = new Random();
+    private static SalesmanInfo[] lastGeneratedSalesmen = new SalesmanInfo[0];
+    private static ProductInfo[] lastGeneratedProducts = new ProductInfo[0];
+    private static int maxProductId = 0;
 
     /**
      * Método principal que coordina la generación de todos los archivos de prueba.
@@ -42,22 +76,15 @@ public class GenerateInfoFiles {
         try {
             int salesmanCount = 10;
             int productsCount = 15;
-            
-            // 1. Generar archivo de información de vendedores
+
             createSalesManInfoFile(salesmanCount);
-            
-            // 2. Generar archivo de información de productos
             createProductsFile(productsCount);
-            
-            // 3. Generar archivos de ventas para cada vendedor
-            // Para mantener la coherencia con el archivo de vendedores, usamos la misma lógica de generación de IDs
-            for (int i = 1; i <= salesmanCount; i++) {
-                long id = 1000000000L + i;
-                String name = NOMBRES[RANDOM.nextInt(NOMBRES.length)];
-                int randomSalesCount = RANDOM.nextInt(15) + 1; // Entre 1 y 15 ventas por vendedor
-                createSalesMenFile(randomSalesCount, name, id);
+
+            for (SalesmanInfo salesman : lastGeneratedSalesmen) {
+                int randomSalesCount = RANDOM.nextInt(15) + 1;
+                createSalesMenFile(randomSalesCount, salesman.names, salesman.documentNumber);
             }
-            
+
             System.out.println("Generacion de archivos finalizada exitosamente.");
         } catch (Exception e) {
             System.err.println("Error al generar los archivos: " + e.getMessage());
@@ -78,15 +105,14 @@ public class GenerateInfoFiles {
     public static void createSalesMenFile(int randomSalesCount, String name, long id) throws IOException {
         String fileName = name + "_" + id + "_sales.txt";
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))) {
-            // Primera línea: TipoDocumentoVendedor;NúmeroDocumentoVendedor
-            String tipoDoc = TIPOS_DOCUMENTO[RANDOM.nextInt(TIPOS_DOCUMENTO.length)];
+            SalesmanInfo salesman = findGeneratedSalesmanByDocument(id);
+            String tipoDoc = salesman == null ? TIPOS_DOCUMENTO[0] : salesman.documentType;
             writer.write(tipoDoc + ";" + id);
             writer.newLine();
-            
-            // Siguientes líneas: IDProducto;CantidadProductoVendido;
+
             for (int i = 0; i < randomSalesCount; i++) {
-                int idProducto = RANDOM.nextInt(PRODUCTOS.length) + 1; // ID de producto coherente con la cantidad generada
-                int cantidad = RANDOM.nextInt(10) + 1; // Cantidad vendida entre 1 y 10
+                int idProducto = RANDOM.nextInt(Math.max(1, maxProductId)) + 1;
+                int cantidad = RANDOM.nextInt(10) + 1;
                 writer.write(idProducto + ";" + cantidad + ";");
                 writer.newLine();
             }
@@ -101,11 +127,17 @@ public class GenerateInfoFiles {
      * @throws IOException  Si ocurre un error durante la escritura del archivo.
      */
     public static void createProductsFile(int productsCount) throws IOException {
+        if (productsCount <= 0) {
+            throw new IllegalArgumentException("productsCount debe ser mayor que 0");
+        }
+        lastGeneratedProducts = new ProductInfo[productsCount];
+        maxProductId = productsCount;
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("products_info.txt"))) {
             for (int i = 1; i <= productsCount; i++) {
                 String nombreProducto = PRODUCTOS[RANDOM.nextInt(PRODUCTOS.length)] + " " + i;
-                double precio = 10000 + RANDOM.nextDouble() * 90000; // Precio base entre 10000 y 100000
-                writer.write(i + ";" + nombreProducto + ";" + Math.round(precio));
+                long precio = 10000 + (long) Math.round(RANDOM.nextDouble() * 90000);
+                lastGeneratedProducts[i - 1] = new ProductInfo(i, nombreProducto, precio);
+                writer.write(i + ";" + nombreProducto + ";" + precio);
                 writer.newLine();
             }
         }
@@ -120,16 +152,29 @@ public class GenerateInfoFiles {
      * @throws IOException  Si ocurre un error durante la escritura del archivo.
      */
     public static void createSalesManInfoFile(int salesmanCount) throws IOException {
+        if (salesmanCount <= 0) {
+            throw new IllegalArgumentException("salesmanCount debe ser mayor que 0");
+        }
+        lastGeneratedSalesmen = new SalesmanInfo[salesmanCount];
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("salesmen_info.txt"))) {
             for (int i = 1; i <= salesmanCount; i++) {
                 String tipoDoc = TIPOS_DOCUMENTO[RANDOM.nextInt(TIPOS_DOCUMENTO.length)];
                 long numeroDoc = 1000000000L + i;
                 String nombres = NOMBRES[RANDOM.nextInt(NOMBRES.length)];
                 String apellidos = APELLIDOS[RANDOM.nextInt(APELLIDOS.length)];
-                
+                lastGeneratedSalesmen[i - 1] = new SalesmanInfo(tipoDoc, numeroDoc, nombres, apellidos);
                 writer.write(tipoDoc + ";" + numeroDoc + ";" + nombres + ";" + apellidos);
                 writer.newLine();
             }
         }
+    }
+
+    private static SalesmanInfo findGeneratedSalesmanByDocument(long documentNumber) {
+        for (SalesmanInfo salesman : lastGeneratedSalesmen) {
+            if (salesman.documentNumber == documentNumber) {
+                return salesman;
+            }
+        }
+        return null;
     }
 }

@@ -1,0 +1,16 @@
+1. Lo aprendido durante el desarrollo del proyecto
+- Lectura y escritura de archivos de texto plano usando Java (BufferedReader/BufferedWriter).
+- Manejo de estructuras de datos (Map, List) para consolidar información, sumar totales y ordenar resultados.
+- Validación de datos de entrada y generación de mensajes de error claros cuando el formato o los valores no son coherentes.
+- Diseño de una solución separando responsabilidades: generación de datos (GenerateInfoFiles) y procesamiento de reportes (main).
+
+2. Posibles aplicaciones en la vida profesional
+- Automatización de reportes a partir de fuentes de datos simples (archivos CSV/TXT), útil en áreas como ventas, inventarios y contabilidad.
+- Procesamiento y limpieza de datos para integraciones entre sistemas o migraciones de información.
+- Desarrollo de utilidades internas para consolidación de indicadores (KPIs) a partir de registros operativos.
+- Aplicación de buenas prácticas de programación y documentación (JavaDoc) para facilitar mantenimiento y trabajo en equipo.
+
+3. Dificultades presentadas durante el desarrollo del proyecto
+- Definir y mantener coherencia entre archivos (IDs de productos, vendedores y archivos de ventas).
+- Manejar variaciones del formato, como campos vacíos o separadores adicionales, y decidir si el programa debe detenerse o continuar.
+- Garantizar que el programa no solicite información al usuario y que funcione correctamente solo con los archivos presentes en la carpeta del proyecto.
